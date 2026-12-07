@@ -4,16 +4,29 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 60
     environment:
-      xcode: latest
+      xcode: 16.4
     scripts:
+      - name: Toolchain check
+        script: |
+          xcode-select -p
+          clang++ --version
+          cmake --version
       - name: Configure
-        script: cmake -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=10.13
+        script: |
+          cmake -B build -G "Unix Makefiles" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER="$(xcrun -f clang)" \
+            -DCMAKE_CXX_COMPILER="$(xcrun -f clang++)" \
+            -DCMAKE_OSX_SYSROOT="$(xcrun --sdk macosx --show-sdk-path)" \
+            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=10.13
       - name: Build
         script: cmake --build build --config Release -j 8
       - name: Package
         script: |
           set -e
           ART="build/JayMorph_artefacts/Release"
+          ls -R "$ART" | head -40
           mkdir -p dist
           cp -R "$ART/AU/Jay Morph.component" dist/
           cp -R "$ART/VST3/Jay Morph.vst3" dist/
