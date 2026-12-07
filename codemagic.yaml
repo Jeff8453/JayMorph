@@ -1,0 +1,26 @@
+workflows:
+  jaymorph-mac:
+    name: Jay Morph macOS (AU / VST3 / Standalone)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+    scripts:
+      - name: Configure
+        script: cmake -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=10.13
+      - name: Build
+        script: cmake --build build --config Release -j 8
+      - name: Package
+        script: |
+          set -e
+          ART="build/JayMorph_artefacts/Release"
+          mkdir -p dist
+          cp -R "$ART/AU/Jay Morph.component" dist/
+          cp -R "$ART/VST3/Jay Morph.vst3" dist/
+          cp -R "$ART/Standalone/Jay Morph.app" dist/
+          codesign --force --deep -s - "dist/Jay Morph.component"
+          codesign --force --deep -s - "dist/Jay Morph.vst3"
+          codesign --force --deep -s - "dist/Jay Morph.app"
+          cd dist && zip -r -y ../JayMorph-macOS.zip .
+    artifacts:
+      - JayMorph-macOS.zip
